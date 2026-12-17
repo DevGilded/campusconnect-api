@@ -16,12 +16,24 @@ class ScheduleController extends Controller
     {
         $user = $request->user();
         $query = Schedule::query()->where('user_id', $user->id)->currentSemester();
+
         if ($request->has('day')) {
             $query->forDay(ucfirst(strtolower($request->query('day'))));
         }
-        $schedules = $query->orderByRaw("FIELD(day,'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday')")
+
+        $schedules = $query->orderByRaw("CASE day
+                WHEN 'Monday' THEN 1
+                WHEN 'Tuesday' THEN 2
+                WHEN 'Wednesday' THEN 3
+                WHEN 'Thursday' THEN 4
+                WHEN 'Friday' THEN 5
+                WHEN 'Saturday' THEN 6
+                WHEN 'Sunday' THEN 7
+                ELSE 8
+            END")
             ->orderBy('time_start')
             ->get();
+
         $grouped = $schedules->groupBy('day');
         $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
         $weeklySchedule = collect($days)->map(fn ($day) => [
